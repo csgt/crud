@@ -125,6 +125,29 @@ public function setup(Request $request)
     }
 ```
 
+## Optional Vue index
+
+The default index uses Blade and DataTables. To enable Vue for the application,
+register the package component in the Vue 3 entry point. This example assumes
+the entry point is `resources/js/app.js`.
+
+```js
+import CrudIndex from "../../vendor/csgt/crud/src/resources/js/CrudIndex.vue";
+
+app.component("crud-index", CrudIndex);
+```
+
+Register the component before mounting the Vue app around the Blade page
+content. Every resource using the inherited CRUD index then renders through
+Vue. The component uses Bootstrap 5, Axios, and Font Awesome SVG Core with the
+solid icons registered in its library. Apps without the registration continue
+to render the Blade table with DataTables.
+
+The component requests its schema from the existing index URL with
+`Accept: application/vnd.csgt.crud-index+json`. It reads the rows from the
+existing `POST /resource/data` route. Both requests use the resource's existing
+middleware.
+
 ## Listing performance
 
 The `data()` endpoint resolves **search, ordering and pagination in the

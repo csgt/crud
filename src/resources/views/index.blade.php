@@ -7,7 +7,9 @@
 @stop
 @section('javascript')
     <script type="module">
-        $(document).ready(function() {
+        function initializeLegacyIndex() {
+            if (!document.querySelector('[data-csgt-crud-fallback]')) return;
+
             $.fn.dataTable.defaults.stateDuration = 0;
             $.fn.dataTable.ext.errMode = function(settings, helpPage, message) {
                 console.log(JSON.stringify(message));
@@ -278,7 +280,7 @@
                                         if (val == null) return null;
 
                                         val = Number(val);
-                                        return val.formatMoney({!! $column['decimals'] !!});
+                                        return formatMoney(val, {!! $column['decimals'] !!});
                                     }
                             @elseif ($column['type'] == 'bool')
                                 data: null,
@@ -357,21 +359,39 @@
                 setFilters([]);
                 oTable.api().draw();
             });
-        });
+        }
 
-        Number.prototype.formatMoney = function(aDec) {
-            var n = this,
-                sign = n < 0 ? "-" : "",
+        function formatMoney(n, aDec) {
+            var sign = n < 0 ? "-" : "",
                 i = parseInt(n = Math.abs(+n || 0).toFixed(aDec)) + "",
                 j = (j = i.length) > 3 ? j % 3 : 0;
             return sign + (j ? i.substr(0, j) + "," : "") + i.substr(j).replace(/(\d{3})(?=\d)/g, "$1" + ",") +
                 (aDec ? "." + Math.abs(n - i).toFixed(aDec).slice(2) : "");
-        };
+        }
+
+        function startLegacyIndex() {
+            if (document.querySelector('[data-csgt-crud-fallback]')) {
+                $(initializeLegacyIndex);
+            }
+        }
+
+        if (document.readyState === 'complete') {
+            startLegacyIndex();
+        } else {
+            document.addEventListener('DOMContentLoaded', startLegacyIndex, { once: true });
+        }
     </script>
 @stop
 
 @section('content')
-    <div class="card">
+    <crud-index
+        schema-url="{{ Request::fullUrl() }}"
+        csrf-token="{{ csrf_token() }}"
+        loading-label="{{ trans('csgtcrud::crud.sProcessing') }}"
+        error-label="{{ trans('csgtcrud::vue.cargaerror') }}"
+        retry-label="{{ trans('csgtcrud::vue.reintentar') }}"
+    >
+    <div class="card" data-csgt-crud-fallback>
         <div class="card-body">
             @if ($showSearch)
                 <div class="row flex-nowrap align-items-end mb-3">
@@ -428,6 +448,7 @@
             </div>
         </div>
     </div>
+    </crud-index>
     @if (isset($extraView))
         @include($extraView)
     @endif

@@ -75,7 +75,7 @@ class CrudController extends BaseController
         }
         $breadcrumb = $this->generateBreadcrumb('index');
 
-        return view('csgtcrud::index')
+        $index = view('csgtcrud::index')
             ->with('layout', $this->layout)
             ->with('breadcrumb', $breadcrumb)
             ->with('stateSave', $this->stateSave)
@@ -91,6 +91,12 @@ class CrudController extends BaseController
             ->with('extraButtons', $this->extraButtons)
             ->with('extraActions', $this->extraActions)
             ->with('queryParameters', $this->getQueryString($request));
+
+        if (in_array(VueIndex::MEDIA_TYPE, $request->getAcceptableContentTypes(), true)) {
+            return VueIndex::schema($request, $index);
+        }
+
+        return $index;
     }
 
     public function show(Request $request, $aId)
