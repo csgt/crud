@@ -19,7 +19,7 @@ class CrudServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__ . '/resources/lang/', 'csgtcrud');
 
         $this->publishes([
-            __DIR__ . '/resources/lang/' => base_path('/resources/lang/vendor/csgtcrud'),
+            __DIR__ . '/resources/lang/' => $this->app->langPath() . '/vendor/csgtcrud',
         ], 'lang');
     }
 
