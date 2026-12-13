@@ -18,6 +18,7 @@ Routed by `Route::resource` (the package's `ResourceRegistrar` adds `data` and
 | Method | Route | Does |
 |---|---|---|
 | `setup(Request $request)` | — (called by every action below) | Base implementation `abort(400, "This method must be overriden in parent")`. A subclass overrides this to declare the model, fields, joins, wheres, permissions and buttons. This replaces `__construct` from earlier branches. |
+| `callAction($method, $parameters)` | — (called by the router before every action) | Restores the state the instance had before its first action, then calls the action. The router caches the controller instance per route and long-lived workers (Octane, Swoole) keep it across requests, while `setup()` only appends to the field, where and button lists, so without this the listing gains columns on every request. State set in a constructor is part of that snapshot and is kept. |
 | `index(Request $request)` | `GET /resource` | Renders `csgtcrud::index` with the column metadata, filter columns, permissions, breadcrumb, extra buttons/actions and the preserved query string. No listing query is run here; the rows arrive later over AJAX. |
 | `data(Request $request)` | `POST /resource/data` | Builds the listing query, applies the column filters, the order and the page window, and returns the DataTables JSON `{draw, recordsTotal, recordsFiltered, data}`. The hot path of the package. |
 | `show(Request $request, $aId)` | `GET /resource/{id}` | Finds the record and returns it as JSON when the request expects JSON. |

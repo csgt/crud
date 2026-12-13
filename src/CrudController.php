@@ -60,6 +60,40 @@ class CrudController extends BaseController
 
     private $breadcrumb = ['mostrar' => true, 'breadcrumb' => []];
 
+    private $initialState = null;
+
+    /**
+     * The router caches the controller instance on its route, and long-lived workers
+     * (Octane, Swoole, RoadRunner) keep it across requests, while setup() only appends
+     * to the field, where and button lists. Without this the listing gets more columns on
+     * every request. The state the instance had before its first action is restored
+     * before each following one.
+     */
+    public function callAction($method, $parameters)
+    {
+        $this->restoreInitialState();
+
+        return parent::callAction($method, $parameters);
+    }
+
+    private function restoreInitialState()
+    {
+        if ($this->initialState === null) {
+            $this->initialState = [];
+            foreach (array_keys(get_class_vars(__CLASS__)) as $property) {
+                if ($property !== 'initialState') {
+                    $this->initialState[$property] = $this->$property;
+                }
+            }
+
+            return;
+        }
+
+        foreach ($this->initialState as $property => $value) {
+            $this->$property = $value;
+        }
+    }
+
     public function setup(Request $request)
     {
         abort(400, 'This method must be overriden in parent');

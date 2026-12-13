@@ -3,6 +3,8 @@ namespace Csgt\Crud\Tests;
 
 use Csgt\Crud\Tests\Fixtures\Client;
 use Csgt\Crud\Tests\Fixtures\ClientsController;
+use Csgt\Crud\Tests\Fixtures\SetupClientsController;
+use Illuminate\Http\Request;
 
 /**
  * One group of tests per method of CrudController that shapes the listing
@@ -276,5 +278,40 @@ class CrudControllerTest extends TestCase
     {
         $this->assertSame('Clients', $this->controller->getTitle());
         $this->assertCount(6, $this->read($this->controller, 'fields'));
+    }
+
+    /*==================== callAction ====================*/
+
+    public function testStateDoesNotPileUpWhenTheInstanceIsReusedAcrossRequests()
+    {
+        $controller = new SetupClientsController;
+        $request    = new Request;
+
+        $controller->callAction('action', [$request]);
+        $expected = [
+            'fields'       => count($this->read($controller, 'fields')),
+            'extraButtons' => count($this->read($controller, 'extraButtons')),
+            'wheres'       => count($this->read($controller, 'wheres')),
+        ];
+        $this->assertSame(['fields' => 2, 'extraButtons' => 1, 'wheres' => 1], $expected);
+
+        for ($i = 0; $i < 3; $i++) {
+            $controller->callAction('action', [$request]);
+        }
+
+        $this->assertCount($expected['fields'], $this->read($controller, 'fields'));
+        $this->assertCount($expected['extraButtons'], $this->read($controller, 'extraButtons'));
+        $this->assertCount($expected['wheres'], $this->read($controller, 'wheres'));
+    }
+
+    public function testStateSetInTheConstructorSurvivesTheRestore()
+    {
+        $before = count($this->read($this->controller, 'fields'));
+
+        $this->controller->callAction('getTitle', []);
+        $this->controller->callAction('getTitle', []);
+
+        $this->assertCount($before, $this->read($this->controller, 'fields'));
+        $this->assertSame('Clients', $this->controller->getTitle());
     }
 }
