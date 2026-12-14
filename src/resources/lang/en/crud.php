@@ -3,6 +3,7 @@
 return [
     'agregar'            => 'Add',
     'editar'             => 'Edit',
+    'ver'                => 'View',
     'eliminar'           => 'Delete',
     'si'                 => 'Yes',
     'seguro'             => 'Are you sure you want to delete this record?',

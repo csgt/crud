@@ -3,6 +3,7 @@
 return [
     'agregar'            => 'Agregar',
     'editar'             => 'Editar',
+    'ver'                => 'Ver',
     'eliminar'           => 'Eliminar',
     'si'                 => 'Si',
     'seguro'             => '¿Está seguro que desea eliminar este registro?',

@@ -55,7 +55,7 @@ final class VueIndex
     private static function labels()
     {
         $shared = [
-            'agregar', 'editar', 'eliminar', 'seguro', 'agregarfiltro', 'quitarfiltro',
+            'agregar', 'editar', 'ver', 'eliminar', 'seguro', 'agregarfiltro', 'quitarfiltro',
             'sProcessing', 'sZeroRecords', 'sFirst', 'sPrevious', 'sNext', 'sLast',
         ];
 

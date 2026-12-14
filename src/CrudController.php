@@ -54,6 +54,10 @@ class CrudController extends BaseController
 
     private $wheresRaw = [];
 
+    private $queryScopes = [];
+
+    private $rowOptions = null;
+
     private $validations = [];
 
     private $ignoreFields = ['_token'];
@@ -363,6 +367,10 @@ class CrudController extends BaseController
         foreach ($this->wheresRaw as $whereRaw) {
             $data->whereRaw($whereRaw);
         }
+        // Scopes registered with setQueryScope()
+        foreach ($this->queryScopes as $queryScope) {
+            call_user_func($queryScope, $data);
+        }
 
         // Obtenemos la cantidad de registros antes de filtrar
         $recordsTotal = (clone $data)->count();
@@ -495,6 +503,9 @@ class CrudController extends BaseController
             }
 
             $cols['DT_RowId'] = $lastItem;
+            if ($this->rowOptions !== null) {
+                $cols['DT_RowOptions'] = (array) call_user_func($this->rowOptions, $item);
+            }
             $arr[] = $cols;
         }
 
@@ -1063,6 +1074,28 @@ class CrudController extends BaseController
     public function setWhereRaw($aStatement)
     {
         $this->wheresRaw[] = $aStatement;
+    }
+
+    /**
+     * Receives the listing query builder, to scope it with bindings (for example by the
+     * records the current user can see). Runs after the fixed wheres and before the totals
+     * are counted, so the totals only count what the scope allows. It only affects the listing.
+     */
+    public function setQueryScope(callable $aCallback)
+    {
+        $this->queryScopes[] = $aCallback;
+    }
+
+    /**
+     * Decides, per row, which of the standard buttons are shown. The callback receives the row's
+     * model (only the shown columns are loaded) and returns an array with any of:
+     * 'update' => false hides the edit button, 'destroy' => false hides the delete button and
+     * 'view' => true shows the edit button as a view button. It is sent to the browser as
+     * DT_RowOptions, so it never grants more than the permissions already do.
+     */
+    public function setRowOptions(callable $aCallback)
+    {
+        $this->rowOptions = $aCallback;
     }
 
     public function setTitle($aTitle)

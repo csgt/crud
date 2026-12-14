@@ -292,8 +292,9 @@ class CrudControllerTest extends TestCase
             'fields'       => count($this->read($controller, 'fields')),
             'extraButtons' => count($this->read($controller, 'extraButtons')),
             'wheres'       => count($this->read($controller, 'wheres')),
+            'queryScopes'  => count($this->read($controller, 'queryScopes')),
         ];
-        $this->assertSame(['fields' => 2, 'extraButtons' => 1, 'wheres' => 1], $expected);
+        $this->assertSame(['fields' => 2, 'extraButtons' => 1, 'wheres' => 1, 'queryScopes' => 1], $expected);
 
         for ($i = 0; $i < 3; $i++) {
             $controller->callAction('action', [$request]);
@@ -302,6 +303,7 @@ class CrudControllerTest extends TestCase
         $this->assertCount($expected['fields'], $this->read($controller, 'fields'));
         $this->assertCount($expected['extraButtons'], $this->read($controller, 'extraButtons'));
         $this->assertCount($expected['wheres'], $this->read($controller, 'wheres'));
+        $this->assertCount($expected['queryScopes'], $this->read($controller, 'queryScopes'));
     }
 
     public function testStateSetInTheConstructorSurvivesTheRestore()
@@ -313,5 +315,38 @@ class CrudControllerTest extends TestCase
 
         $this->assertCount($before, $this->read($this->controller, 'fields'));
         $this->assertSame('Clients', $this->controller->getTitle());
+    }
+
+    /*==================== setQueryScope / setRowOptions ====================*/
+
+    public function testQueryScopesReceiveTheQueryAndKeepTheirBindings()
+    {
+        $this->controller->setQueryScope(function ($query) {
+            $query->whereRaw('owner_id = ?', [7]);
+        });
+        $this->controller->setQueryScope(function ($query) {
+            $query->whereIn('country_id', [1, 2]);
+        });
+
+        $query = $this->query();
+        foreach ($this->read($this->controller, 'queryScopes') as $scope) {
+            call_user_func($scope, $query);
+        }
+
+        $this->assertStringContainsString('owner_id = ?', $query->toSql());
+        $this->assertStringContainsString('"country_id" in (?, ?)', $query->toSql());
+        $this->assertSame([7, 1, 2], $query->getBindings());
+    }
+
+    public function testRowOptionsAreOffUnlessACallbackIsSet()
+    {
+        $this->assertNull($this->read($this->controller, 'rowOptions'));
+
+        $this->controller->setRowOptions(function ($item) {
+            return ['update' => false, 'view' => true];
+        });
+
+        $callback = $this->read($this->controller, 'rowOptions');
+        $this->assertSame(['update' => false, 'view' => true], $callback(new Client));
     }
 }

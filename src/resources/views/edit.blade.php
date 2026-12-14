@@ -224,7 +224,12 @@
             document.getElementById('__tz__').value = new Date().getTimezoneOffset() / -60;
 
             @if ($uses['selectize'])
-                $('.selectpicker').selectize();
+                var $selects = $('#frmCrud .selectpicker');
+                if (typeof $.fn.selectize === 'function') {
+                    $selects.selectize();
+                } else {
+                    $selects.addClass('form-control');
+                }
             @endif
             @if ($uses['summernote'])
                 $('.summernote').summernote({

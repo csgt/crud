@@ -175,13 +175,17 @@
                                     '{{ $parte2 . $urlVars }}" {{ $target }} {!! $extraButton['confirm'] ? "onclick=\"return confirm(\'" . $extraButton['confirmmessage'] . "\');\"" : '' !!}><i class="{{ $extraButton['icon'] }}"></i></a>';
                             @endforeach
 
+                            var rowOptions = full['DT_RowOptions'] || {};
                             @if ($permisos['update'])
-                                html +=
-                                    '<a class="btn btn-sm  btn-info" title="{{ trans('csgtcrud::crud.editar') }}" href="/{!! Request::path() !!}/' +
-                                    id +
-                                    '/edit/{!! $queryParameters !!}"><i class="fa fa-pencil-alt"></i></a>';
+                                if (rowOptions.update !== false) {
+                                    html +=
+                                        '<a class="btn btn-sm  btn-info" title="' + (rowOptions.view ? '{{ trans('csgtcrud::crud.ver') }}' : '{{ trans('csgtcrud::crud.editar') }}') + '" href="/{!! Request::path() !!}/' +
+                                        id +
+                                        '/edit/{!! $queryParameters !!}"><i class="fa ' + (rowOptions.view ? 'fa-search' : 'fa-pencil-alt') + '"></i></a>';
+                                }
                             @endif ;
                             @if ($permisos['destroy'])
+                                if (rowOptions.destroy !== false)
                                 html +=
                                     '\
                                                                                                                                                                                                                                                                             <form action="/{!! Request::path() !!}/' +

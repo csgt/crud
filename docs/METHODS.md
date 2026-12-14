@@ -92,6 +92,8 @@ surface most applications depend on; treat every signature as frozen.
 | `setHidden($aParams)` | `['field' => ..., 'value' => ...]` injected on save without being rendered. |
 | `setignoreFields($aCampo)` | Adds one request key never persisted (`_token` is always ignored). |
 | `setBreadcrumb($aArray)` | Custom breadcrumb trail. |
+| `setQueryScope(callable $aCallback)` | Receives the listing query builder after the fixed wheres and before the totals are counted, to scope it with bindings (for example by the records the current user can see). Several scopes run in the order they were set. It only affects the listing, not `edit`, `update` or `destroy`. |
+| `setRowOptions(callable $aCallback)` | Decides, per row, which standard buttons are shown. The callback receives the row's model (only the shown columns are loaded) and returns any of `'update' => false` (hide edit), `'destroy' => false` (hide delete) and `'view' => true` (show edit as a view button). `data()` sends it as `DT_RowOptions`, and only when a callback is set. It can hide a button, never grant one: the permissions still decide, and the server must still enforce them. |
 | `setExtraButton($aParams)` | Extra button per row (`url`, `title`, `icon`, `class`, `target`, `confirm`, `confirmmessage`). |
 | `setExtraAction($aParams)` | Extra action next to the Add button (`url`, `title`, `target`). |
 | `setResponsive($aResponsive)` | Wraps the table in `table-responsive` when truthy. |

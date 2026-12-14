@@ -11,8 +11,12 @@ const props = defineProps({
     retryLabel: { type: String, required: true },
 });
 
-const CrudIcon = ({ name }) => h("span", {
+// "muted" is a prop and not a class on purpose: a class does not fall through to the root of a
+// functional component in every Vue build (it does not under @vue/compat).
+const CrudIcon = ({ name, muted, size }) => h("span", {
     "aria-hidden": "true",
+    class: ["flex-shrink-0", muted ? "opacity-25" : null],
+    style: size ? { fontSize: size } : null,
     innerHTML: icon({ prefix: "fas", iconName: name }, { classes: ["fa-fw"] })?.html.join(""),
 });
 
@@ -169,14 +173,25 @@ function startRequest() {
 async function loadSchema() {
     const current = startRequest();
     try {
-        const { data } = await axios.get(props.schemaUrl, {
-            headers: { Accept: "application/vnd.csgt.crud-index+json" }, signal: current.signal,
+        // The schema lives at the page's own URL. On back/forward the browser may answer from its
+        // cache with the HTML page, and an XHR can inherit that, so this uses fetch with
+        // cache "no-store" and checks the answer.
+        const response = await fetch(props.schemaUrl, {
+            headers: { Accept: "application/vnd.csgt.crud-index+json", "X-Requested-With": "XMLHttpRequest" },
+            cache: "no-store",
+            credentials: "same-origin",
+            signal: current.signal,
         });
         if (current.signal.aborted) return;
+        if (!response.ok) throw new Error("Schema request failed with status " + response.status);
+        const data = await response.json();
+        if (!Array.isArray(data?.columns)) throw new Error("Unexpected schema response");
         schema.value = data;
         restoreState();
-    } catch {
+    } catch (error) {
         if (!current.signal.aborted) {
+            console.error("csgt/crud: the listing schema could not be loaded.", error);
+            schema.value = null;
             failed.value = true;
             loading.value = false;
         }
@@ -371,12 +386,13 @@ onBeforeUnmount(() => request?.abort());
                             <tr>
                                 <th v-for="column in schema.columns" :key="column.index" scope="col" :class="column.class"
                                     :aria-sort="Number(sort?.column) === column.index ? (sort.dir === 'desc' ? 'descending' : 'ascending') : null">
-                                    <button type="button" class="btn btn-sm p-0 border-0 text-body fw-semibold text-start"
+                                    <button type="button" class="btn btn-sm p-0 border-0 text-body fw-semibold text-start d-inline-flex align-items-baseline gap-1"
                                         @click="sortBy(column.index)">
-                                        {{ column.label }}
+                                        <span>{{ column.label }}</span>
                                         <CrudIcon
                                             :name="Number(sort?.column) === column.index ? (sort.dir === 'desc' ? 'sort-down' : 'sort-up') : 'sort'"
-                                            :class="{ 'opacity-25': Number(sort?.column) !== column.index }"
+                                            :muted="Number(sort?.column) !== column.index"
+                                            size="0.75em"
                                         />
                                     </button>
                                 </th>
@@ -418,9 +434,9 @@ onBeforeUnmount(() => request?.abort());
                                             @click="action.confirm && confirmAction($event, action.confirmmessage)">
                                             <i :class="action.icon" aria-hidden="true"></i>
                                         </a>
-                                        <a v-if="schema.editUrl" class="btn btn-sm btn-light" :href="rowUrl(schema.editUrl, row.DT_RowId)"
-                                            :aria-label="labels.editar" :title="labels.editar"><CrudIcon name="pencil" /></a>
-                                        <form v-if="schema.deleteUrl" :action="rowUrl(schema.deleteUrl, row.DT_RowId)"
+                                        <a v-if="schema.editUrl && row.DT_RowOptions?.update !== false" class="btn btn-sm btn-light" :href="rowUrl(schema.editUrl, row.DT_RowId)"
+                                            :aria-label="row.DT_RowOptions?.view ? labels.ver : labels.editar" :title="row.DT_RowOptions?.view ? labels.ver : labels.editar"><CrudIcon :name="row.DT_RowOptions?.view ? 'magnifying-glass' : 'pencil'" /></a>
+                                        <form v-if="schema.deleteUrl && row.DT_RowOptions?.destroy !== false" :action="rowUrl(schema.deleteUrl, row.DT_RowId)"
                                             method="POST" class="d-inline-flex m-0" @submit="confirmAction($event, labels.seguro)">
                                             <input type="hidden" name="_token" :value="csrfToken">
                                             <input type="hidden" name="_method" value="DELETE">

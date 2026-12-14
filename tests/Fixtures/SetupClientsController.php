@@ -17,6 +17,9 @@ class SetupClientsController extends CrudController
         $this->setField(['field' => 'secret', 'name' => 'Secret', 'show' => false, 'editable' => true]);
         $this->setExtraButton(['url' => '/x']);
         $this->setWhere('name', 'x');
+        $this->setQueryScope(function ($query) {
+            $query->where('name', '!=', 'y');
+        });
     }
 
     public function action(Request $request)
