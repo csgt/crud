@@ -4,6 +4,7 @@ namespace Csgt\Crud;
 use DB;
 use Exception;
 use Storage;
+use DateTimeInterface;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
@@ -387,7 +388,7 @@ class CrudController extends BaseController
                         $relation = $relation[0];
                     }
 
-                    $cols[] = data_get($relation, $colName);
+                    $cols[] = $this->formatListingDate(data_get($relation, $colName), $column);
                 } else {
                     $fullCampo = array_filter($this->campos, function ($campo) use ($colName) {
                         return $campo['campo'] == $colName;
@@ -417,7 +418,7 @@ class CrudController extends BaseController
                                     ->toArray()
                             );
                         } else {
-                            $cols[] = $item[$colName];
+                            $cols[] = $this->formatListingDate($item[$colName], $fullCampoFixed);
                         }
                     }
                 }
@@ -428,6 +429,20 @@ class CrudController extends BaseController
         }
 
         return response()->json(['draw' => $request->draw, 'recordsTotal' => $recordsTotal, 'recordsFiltered' => $recordsFiltered, 'data' => $arr]);
+    }
+
+    private function formatListingDate($value, array $column)
+    {
+        if ($column['utc'] || !($value instanceof DateTimeInterface)) {
+            return $value;
+        }
+
+        // Carbon serializes to UTC in JSON. Keep the wall-clock value for local fields.
+        if ($column['tipo'] === 'date' || $column['tipo'] === 'datetime') {
+            return $value->format($column['tipo'] === 'date' ? 'Y-m-d' : 'Y-m-d\TH:i:s.u');
+        }
+
+        return $value;
     }
 
     /**

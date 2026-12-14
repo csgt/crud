@@ -1,6 +1,7 @@
 <?php
 namespace Csgt\Crud\Tests;
 
+use Carbon\Carbon;
 use Csgt\Crud\Tests\Fixtures\Client;
 use Csgt\Crud\Tests\Fixtures\ClientsController;
 
@@ -22,6 +23,31 @@ class CrudControllerTest extends TestCase
     protected function query()
     {
         return Client::query();
+    }
+
+    public function testListingPreservesWallClockTimeForLocalDates()
+    {
+        $this->controller->setCampo(['campo' => 'local_time', 'tipo' => 'datetime']);
+        $columns = $this->read($this->controller, 'campos');
+        $localColumn = end($columns);
+
+        $date = Carbon::parse('2026-12-14 21:45:00.123456', 'America/Guatemala');
+        $this->assertFalse($localColumn['utc']);
+        $this->assertSame('2026-12-14T21:45:00.123456', $this->call($this->controller, 'formatListingDate', [$date, $localColumn]));
+        $this->assertSame(
+            '2026-12-14',
+            $this->call($this->controller, 'formatListingDate', [$date, ['tipo' => 'date', 'utc' => false]])
+        );
+        $this->assertSame(
+            $date,
+            $this->call($this->controller, 'formatListingDate', [$date, ['tipo' => 'datetime', 'utc' => true]])
+        );
+        $this->assertSame(
+            $date,
+            $this->call($this->controller, 'formatListingDate', [$date, ['tipo' => 'string', 'utc' => false]])
+        );
+        $this->assertSame('2026-12-14 21:45:00', $this->call($this->controller, 'formatListingDate', ['2026-12-14 21:45:00', $localColumn]));
+        $this->assertNull($this->call($this->controller, 'formatListingDate', [null, $localColumn]));
     }
 
     /*==================== getSelect ====================*/
